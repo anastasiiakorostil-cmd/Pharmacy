@@ -31,7 +31,26 @@ while (running)
             break;
 
         case "2":
-            Console.WriteLine("Поки не зроблено.");
+            // Табулювання функції вартості
+            double price = 120;
+
+            Console.Write("Введіть крок ваги: ");
+
+            if (!double.TryParse(Console.ReadLine(),
+                out double step) || step < 0.01 ||
+                step > 0.5 || double.IsNaN(step))
+            {
+                Console.WriteLine("Некоректний крок!");
+                break;
+            }
+
+            Console.WriteLine($"{"Вага, кг",12}{"Ціна, грн",15}");
+
+            for (double x = 0.5; x <= 4 + 1e-9; x += step)
+            {
+                double y = x * price;
+                Console.WriteLine($"{x,12:F2}{y,15:F2}");
+            }
             break;
 
         case "3":
