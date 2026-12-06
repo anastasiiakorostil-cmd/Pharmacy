@@ -54,7 +54,66 @@ while (running)
             break;
 
         case "3":
-            Console.WriteLine("Поки не зроблено.");
+            // Введення розмірів таблиці
+            Console.Write("Кількість форм випуску: ");
+
+            if (!int.TryParse(Console.ReadLine(),
+                out int rows) || rows <= 0 || rows > 10)
+            {
+                Console.WriteLine("Некоректна кількість!");
+                break;
+            }
+
+            Console.Write("Кількість днів: ");
+
+            if (!int.TryParse(Console.ReadLine(),
+                out int cols) || cols <= 0 || cols > 31)
+            {
+                Console.WriteLine("Некоректна кількість!");
+                break;
+            }
+
+            int total = 0;
+
+            // Заголовок таблиці
+            Console.Write($"{"Форма",10}");
+
+            for (int j = 1; j <= cols; j++)
+                Console.Write($"{"День " + j,10}");
+
+            Console.WriteLine($"{"Разом",10}");
+
+            // Побудова таблиці
+            for (int i = 1; i <= rows; i++)
+            {
+                int rowSum = 0;
+                Console.Write($"{i,10}");
+
+                for (int j = 1; j <= cols; j++)
+                {
+                    int value = i * j + 2;
+                    Console.Write($"{value,10}");
+                    rowSum += value;
+                }
+
+                Console.WriteLine($"{rowSum,10}");
+                total += rowSum;
+            }
+
+            // Підсумки стовпців
+            Console.Write($"{"Разом",10}");
+
+            for (int j = 1; j <= cols; j++)
+            {
+                int colSum = 0;
+
+                for (int i = 1; i <= rows; i++)
+                    colSum += i * j + 2;
+
+                Console.Write($"{colSum,10}");
+            }
+
+            Console.WriteLine($"{total,10}");
             break;
 
         case "0":
