@@ -1,41 +1,29 @@
-﻿using System;
+﻿
+using System;
 using System.Text;
 
 Console.OutputEncoding = Encoding.UTF8;
 bool running = true;
 
+// Головний цикл програми
 while (running)
 {
     ShowMenu();
-
     string choice = Console.ReadLine();
 
     switch (choice)
     {
-        case "1":
-            ShowAbout();
-            break;
-
-        case "2":
-            ShowCostTable();
-            break;
-
-        case "3":
-            ShowReportTable();
-            break;
-
-        case "0":
-            running = false;
-            Console.WriteLine("До побачення!");
-            break;
-
-        default:
-            Console.WriteLine("Немає такого пункту.");
-            break;
+        case "1": ShowAbout(); break;
+        case "2": ShowCostTable(); break;
+        case "3": ShowReportTable(); break;
+        case "0": running = false; break;
+        default: Console.WriteLine("Немає такого пункту."); break;
     }
 
     if (running)
         Pause();
+    else
+        Console.WriteLine("До побачення!");
 }
 
 // Головне меню
@@ -81,15 +69,7 @@ static double CalculateCost(double weight, double price)
 // Введення кроку табулювання
 static void ShowCostTable()
 {
-    Console.Write("Введіть крок ваги: ");
-
-    if (!double.TryParse(Console.ReadLine(), out double step)
-        || step < 0.01 || step > 0.5 || double.IsNaN(step))
-    {
-        Console.WriteLine("Некоректний крок!");
-        return;
-    }
-
+    double step = ReadDouble("Введіть крок ваги: ", 0.01, 0.5);
     PrintCostTable(0.5, 4, step);
 }
 
@@ -108,23 +88,8 @@ static void PrintCostTable(double start, double end, double step)
 // Введення розмірів таблиці
 static void ShowReportTable()
 {
-    Console.Write("Кількість форм випуску: ");
-
-    if (!int.TryParse(Console.ReadLine(), out int rows)
-        || rows <= 0 || rows > 10)
-    {
-        Console.WriteLine("Некоректна кількість!");
-        return;
-    }
-
-    Console.Write("Кількість днів: ");
-
-    if (!int.TryParse(Console.ReadLine(), out int cols)
-        || cols <= 0 || cols > 31)
-    {
-        Console.WriteLine("Некоректна кількість!");
-        return;
-    }
+    int rows = ReadInt("Кількість форм випуску: ", 1, 10);
+    int cols = ReadInt("Кількість днів: ", 1, 31);
 
     PrintReportTable(rows, cols);
 }
@@ -181,4 +146,37 @@ static void PrintReportTable(int rows, int cols)
     // Загальний підсумок
     Console.WriteLine($"{total,10}");
 }
+
+// Введення дробового числа з перевіркою
+static double ReadDouble(string prompt, double min, double max)
+{
+    while (true)
+    {
+        Console.Write(prompt);
+
+        if (!double.TryParse(Console.ReadLine(), out double value))
+            Console.WriteLine("Потрібно ввести число.");
+        else if (double.IsNaN(value) || value < min || value > max)
+            Console.WriteLine($"Введіть число від {min} до {max}.");
+        else
+            return value;
+    }
+}
+
+// Введення цілого числа з перевіркою
+static int ReadInt(string prompt, int min, int max)
+{
+    while (true)
+    {
+        Console.Write(prompt);
+
+        if (!int.TryParse(Console.ReadLine(), out int value))
+            Console.WriteLine("Потрібно ввести ціле число.");
+        else if (value < min || value > max)
+            Console.WriteLine($"Введіть число від {min} до {max}.");
+        else
+            return value;
+    }
+}
+
 
