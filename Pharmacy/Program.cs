@@ -6,28 +6,14 @@ bool running = true;
 
 while (running)
 {
-    Console.WriteLine("=== АПТЕКА ===");
-    Console.WriteLine("1 - Довідка");
-    Console.WriteLine("2 - Таблиця вартості");
-    Console.WriteLine("3 - Звіт за днями");
-    Console.WriteLine("0 - Вихід");
-    Console.Write("Ваш вибір: ");
+    ShowMenu();
 
     string choice = Console.ReadLine();
 
     switch (choice)
     {
         case "1":
-            Console.WriteLine("Тема: Аптека");
-            Console.WriteLine("Сутність: Лікарський засіб");
-            Console.WriteLine("int - код");
-            Console.WriteLine("string - назва");
-            Console.WriteLine("string - виробник");
-            Console.WriteLine("int - код форми випуску");
-            Console.WriteLine("int - кількість");
-            Console.WriteLine("double - ціна");
-            Console.WriteLine("int - термін придатності");
-            Console.WriteLine("bool - чи за рецептом");
+            ShowAbout();
             break;
 
         case "2":
@@ -127,9 +113,40 @@ while (running)
     }
 
     if (running)
-    {
-        Console.WriteLine("\nНатисніть будь-яку клавішу...");
-        Console.ReadKey(true);
-        Console.Clear();
-    }
+        Pause();
 }
+
+// Головне меню
+static void ShowMenu()
+{
+    Console.WriteLine("=== АПТЕКА ===");
+    Console.WriteLine("1 - Довідка");
+    Console.WriteLine("2 - Таблиця вартості");
+    Console.WriteLine("3 - Звіт за днями");
+    Console.WriteLine("0 - Вихід");
+    Console.Write("Ваш вибір: ");
+}
+
+// Довідка про застосунок
+static void ShowAbout()
+{
+    Console.WriteLine("Тема: Аптека");
+    Console.WriteLine("Сутність: Лікарський засіб");
+    Console.WriteLine("int - код");
+    Console.WriteLine("string - назва");
+    Console.WriteLine("string - виробник");
+    Console.WriteLine("int - код форми випуску");
+    Console.WriteLine("int - кількість");
+    Console.WriteLine("double - ціна");
+    Console.WriteLine("int - термін придатності");
+    Console.WriteLine("bool - чи за рецептом");
+}
+
+// Пауза та очищення екрана
+static void Pause()
+{
+    Console.WriteLine("\nНатисніть будь-яку клавішу...");
+    Console.ReadKey(true);
+    Console.Clear();
+}
+
