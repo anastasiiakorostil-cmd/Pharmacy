@@ -1,5 +1,4 @@
 ﻿
-
 using System;
 using System.Text;
 
@@ -36,6 +35,7 @@ while (running)
             {
                 double price = ReadDouble("Введіть ціну: ", 0.01, 100000);
                 AddValue(prices, ref count, price);
+                Console.WriteLine("Ціну додано!");
                 Console.WriteLine($"Кількість цін: {count}");
             }
             else
@@ -46,6 +46,25 @@ while (running)
 
         case "5":
             PrintValues(prices, count);
+            break;
+
+        case "6":
+            FindMax(prices, count, out double max, out int number);
+
+            if (count == 0)
+            {
+                Console.WriteLine("Масив порожній!");
+            }
+            else
+            {
+                Console.WriteLine($"Кількість цін: {count}");
+                Console.WriteLine($"Найбільша ціна: {max:F2} грн");
+                Console.WriteLine($"Номер: {number}");
+            }
+            break;
+
+        case "7":
+            ShowExperiment();
             break;
 
         case "0":
@@ -72,11 +91,13 @@ static void ShowMenu()
     Console.WriteLine("3 - Звіт за днями");
     Console.WriteLine("4 - Додати ціну");
     Console.WriteLine("5 - Показати ціни");
+    Console.WriteLine("6 - Показати статистику");
+    Console.WriteLine("7 - Дослід із параметрами");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
 }
 
-// Довідка
+// Довідка про застосунок
 static void ShowAbout()
 {
     Console.WriteLine("Тема: Аптека");
@@ -181,6 +202,7 @@ static void PrintReportTable(int rows, int cols)
         Console.Write($"{colSum,10}");
     }
 
+    // Загальний підсумок
     Console.WriteLine($"{total,10}");
 }
 
@@ -244,4 +266,54 @@ static void PrintValues(double[] values, int count)
     {
         Console.WriteLine($"{i + 1,10}{values[i],15:F2}");
     }
+}
+
+// Пошук найбільшої ціни та її номера
+static void FindMax(double[] values, int count,
+    out double max, out int number)
+{
+    max = 0;
+    number = 0;
+
+    if (count == 0)
+        return;
+
+    max = values[0];
+    number = 1;
+
+    for (int i = 1; i < count; i++)
+    {
+        if (values[i] > max)
+        {
+            max = values[i];
+            number = i + 1;
+        }
+    }
+}
+
+// Зміна копії числа
+static void ChangeNumber(int value)
+{
+    value += 100;
+}
+
+// Зміна елемента масиву
+static void ChangeArray(double[] values)
+{
+    values[0] += 100;
+}
+
+// Дослід із передаванням параметрів
+static void ShowExperiment()
+{
+    int number = 50;
+    double[] values = { 50, 70, 90 };
+
+    Console.WriteLine($"Число до виклику: {number}");
+    ChangeNumber(number);
+    Console.WriteLine($"Число після виклику: {number}");
+
+    Console.WriteLine($"Елемент масиву до виклику: {values[0]}");
+    ChangeArray(values);
+    Console.WriteLine($"Елемент масиву після виклику: {values[0]}");
 }
