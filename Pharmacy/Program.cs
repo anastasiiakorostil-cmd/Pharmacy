@@ -31,7 +31,9 @@ while (running)
     switch (choice)
     {
         case "1":
-            Console.WriteLine("Перегляд буде додано на наступному етапі.");
+            PrintMedicines(ids, names, manufacturers, formIds,
+                quantities, prices, expiryDays, prescriptions,
+                count);
             break;
 
         case "2":
@@ -179,4 +181,39 @@ static void Pause()
     Console.WriteLine("\nНатисніть будь-яку клавішу...");
     Console.ReadKey(true);
     Console.Clear();
+}
+
+// Виведення лікарських засобів таблицею
+static void PrintMedicines(int[] ids, string[] names,
+    string[] manufacturers, int[] formIds,
+    int[] quantities, double[] prices,
+    int[] expiryDays, bool[] prescriptions, int count)
+{
+    // Перевірка порожнього сховища
+    if (count == 0)
+    {
+        Console.WriteLine("Записів поки немає.");
+        return;
+    }
+
+    // Заголовок таблиці
+    Console.WriteLine(
+        $"{"Код",5} {"Назва",-20} {"Виробник",-20} " +
+        $"{"Форма",7} {"К-сть",7} {"Ціна",10} " +
+        $"{"Днів",7} {"Рецепт",8}");
+
+    Console.WriteLine(new string('-', 91));
+
+    // Виведення записів
+    for (int i = 0; i < count; i++)
+    {
+        string mark = prescriptions[i] ? "так" : "ні";
+
+        Console.WriteLine(
+            $"{ids[i],5} {names[i],-20} {manufacturers[i],-20} " +
+            $"{formIds[i],7} {quantities[i],7} {prices[i],10:F2} " +
+            $"{expiryDays[i],7} {mark,8}");
+    }
+
+    Console.WriteLine($"\nКількість записів: {count}");
 }
