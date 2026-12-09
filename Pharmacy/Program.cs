@@ -42,6 +42,12 @@ while (running)
                 ref count, ref nextId);
             break;
 
+        case "3":
+            FillDemoData(ids, names, manufacturers, formIds,
+                quantities, prices, expiryDays, prescriptions,
+                ref count, ref nextId);
+            break;
+
         case "0":
             running = false;
             break;
@@ -63,6 +69,7 @@ static void ShowMenu()
     Console.WriteLine("=== АПТЕКА ===");
     Console.WriteLine("1 - Показати всі записи");
     Console.WriteLine("2 - Додати лікарський засіб");
+    Console.WriteLine("3 - Заповнити готовими записами");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
 }
@@ -216,4 +223,81 @@ static void PrintMedicines(int[] ids, string[] names,
     }
 
     Console.WriteLine($"\nКількість записів: {count}");
+
+    // Виведення підсумкової величини
+    int expiring = CountExpiring(expiryDays, count);
+
+    Console.WriteLine($"Записів із терміном до 30 днів: {expiring}");
+}
+
+// Підрахунок засобів із терміном до 30 днів
+static int CountExpiring(int[] expiryDays, int count)
+{
+    int result = 0;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (expiryDays[i] >= 0 && expiryDays[i] <= 30)
+        {
+            result++;
+        }
+    }
+
+    return result;
+}
+
+// Заповнення готовими записами
+static void FillDemoData(int[] ids, string[] names,
+    string[] manufacturers, int[] formIds,
+    int[] quantities, double[] prices,
+    int[] expiryDays, bool[] prescriptions,
+    ref int count, ref int nextId)
+{
+    // Перевірка вільного місця
+    if (ids.Length - count < 6)
+    {
+        Console.WriteLine("Недостатньо місця для шести записів!");
+        return;
+    }
+
+    // Готові демонстраційні дані
+    string[] demoNames =
+    {
+        "Засіб А", "Засіб Б", "Засіб В",
+        "Засіб Г", "Засіб Д", "Засіб Е"
+    };
+
+    string[] demoManufacturers =
+    {
+        "Виробник А", "Виробник Б", "Виробник В",
+        "Виробник А", "Виробник Б", "Виробник В"
+    };
+
+    int[] demoForms = { 1, 2, 3, 1, 2, 3 };
+    int[] demoQuantities = { 20, 15, 30, 10, 25, 40 };
+    double[] demoPrices = { 85, 120, 65, 150, 95, 110 };
+    int[] demoExpiry = { 25, 90, 15, 180, 30, 60 };
+    bool[] demoPrescriptions =
+    {
+        false, true, false, true, false, false
+    };
+
+    // Додавання готових записів
+    for (int i = 0; i < 6; i++)
+    {
+        ids[count] = nextId;
+        names[count] = demoNames[i];
+        manufacturers[count] = demoManufacturers[i];
+        formIds[count] = demoForms[i];
+        quantities[count] = demoQuantities[i];
+        prices[count] = demoPrices[i];
+        expiryDays[count] = demoExpiry[i];
+        prescriptions[count] = demoPrescriptions[i];
+
+        count++;
+        nextId++;
+    }
+
+    Console.WriteLine("Додано 6 готових записів.");
+    Console.WriteLine($"Кількість записів: {count}");
 }
