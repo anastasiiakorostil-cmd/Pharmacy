@@ -1,11 +1,17 @@
 ﻿
+
 using System;
 using System.Text;
 
 Console.OutputEncoding = Encoding.UTF8;
+
 bool running = true;
 
-// Головний цикл програми
+// Масив цін та лічильник
+double[] prices = new double[100];
+int count = 0;
+
+// Головний цикл
 while (running)
 {
     ShowMenu();
@@ -13,11 +19,42 @@ while (running)
 
     switch (choice)
     {
-        case "1": ShowAbout(); break;
-        case "2": ShowCostTable(); break;
-        case "3": ShowReportTable(); break;
-        case "0": running = false; break;
-        default: Console.WriteLine("Немає такого пункту."); break;
+        case "1":
+            ShowAbout();
+            break;
+
+        case "2":
+            ShowCostTable();
+            break;
+
+        case "3":
+            ShowReportTable();
+            break;
+
+        case "4":
+            if (count < prices.Length)
+            {
+                double price = ReadDouble("Введіть ціну: ", 0.01, 100000);
+                AddValue(prices, ref count, price);
+                Console.WriteLine($"Кількість цін: {count}");
+            }
+            else
+            {
+                Console.WriteLine("Масив заповнений!");
+            }
+            break;
+
+        case "5":
+            PrintValues(prices, count);
+            break;
+
+        case "0":
+            running = false;
+            break;
+
+        default:
+            Console.WriteLine("Немає такого пункту.");
+            break;
     }
 
     if (running)
@@ -33,11 +70,13 @@ static void ShowMenu()
     Console.WriteLine("1 - Довідка");
     Console.WriteLine("2 - Таблиця вартості");
     Console.WriteLine("3 - Звіт за днями");
+    Console.WriteLine("4 - Додати ціну");
+    Console.WriteLine("5 - Показати ціни");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
 }
 
-// Довідка про застосунок
+// Довідка
 static void ShowAbout()
 {
     Console.WriteLine("Тема: Аптека");
@@ -66,7 +105,7 @@ static double CalculateCost(double weight, double price)
     return weight * price;
 }
 
-// Введення кроку табулювання
+// Введення кроку
 static void ShowCostTable()
 {
     double step = ReadDouble("Введіть крок ваги: ", 0.01, 0.5);
@@ -105,7 +144,6 @@ static void PrintReportTable(int rows, int cols)
 {
     int total = 0;
 
-    // Заголовок таблиці
     Console.Write($"{"Форма",10}");
 
     for (int j = 1; j <= cols; j++)
@@ -143,11 +181,10 @@ static void PrintReportTable(int rows, int cols)
         Console.Write($"{colSum,10}");
     }
 
-    // Загальний підсумок
     Console.WriteLine($"{total,10}");
 }
 
-// Введення дробового числа з перевіркою
+// Перевірка дробового числа
 static double ReadDouble(string prompt, double min, double max)
 {
     while (true)
@@ -163,7 +200,7 @@ static double ReadDouble(string prompt, double min, double max)
     }
 }
 
-// Введення цілого числа з перевіркою
+// Перевірка цілого числа
 static int ReadInt(string prompt, int min, int max)
 {
     while (true)
@@ -179,4 +216,32 @@ static int ReadInt(string prompt, int min, int max)
     }
 }
 
+// Додавання ціни до масиву
+static void AddValue(double[] values, ref int count, double newValue)
+{
+    if (count >= values.Length)
+    {
+        Console.WriteLine("Масив заповнений!");
+        return;
+    }
 
+    values[count] = newValue;
+    count++;
+}
+
+// Виведення цін таблицею
+static void PrintValues(double[] values, int count)
+{
+    if (count == 0)
+    {
+        Console.WriteLine("Масив порожній!");
+        return;
+    }
+
+    Console.WriteLine($"{"Номер",10}{"Ціна, грн",15}");
+
+    for (int i = 0; i < count; i++)
+    {
+        Console.WriteLine($"{i + 1,10}{values[i],15:F2}");
+    }
+}
