@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Text;
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -23,11 +22,14 @@ while (running)
             break;
 
         case "2":
-            ShowCostTable();
+            double step = ReadDouble("Введіть крок ваги: ", 0.01, 0.5);
+            PrintCostTable(0.5, 4, step);
             break;
 
         case "3":
-            ShowReportTable();
+            int rows = ReadInt("Кількість форм випуску: ", 1, 10);
+            int cols = ReadInt("Кількість днів: ", 1, 31);
+            PrintReportTable(rows, cols);
             break;
 
         case "4":
@@ -67,6 +69,23 @@ while (running)
             ShowExperiment();
             break;
 
+        case "8":
+            if (count == 0)
+            {
+                Console.WriteLine("Масив порожній!");
+            }
+            else
+            {
+                PrintValues(prices, count);
+
+                int index = ReadInt("Введіть номер для видалення: ",
+                    int.MinValue, int.MaxValue);
+
+                RemoveAt(prices, ref count, index);
+                Console.WriteLine($"Кількість цін: {count}");
+            }
+            break;
+
         case "0":
             running = false;
             break;
@@ -93,6 +112,7 @@ static void ShowMenu()
     Console.WriteLine("5 - Показати ціни");
     Console.WriteLine("6 - Показати статистику");
     Console.WriteLine("7 - Дослід із параметрами");
+    Console.WriteLine("8 - Видалити за номером");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
 }
@@ -126,13 +146,6 @@ static double CalculateCost(double weight, double price)
     return weight * price;
 }
 
-// Введення кроку
-static void ShowCostTable()
-{
-    double step = ReadDouble("Введіть крок ваги: ", 0.01, 0.5);
-    PrintCostTable(0.5, 4, step);
-}
-
 // Табулювання функції
 static void PrintCostTable(double start, double end, double step)
 {
@@ -143,15 +156,6 @@ static void PrintCostTable(double start, double end, double step)
         double y = CalculateCost(x, 120);
         Console.WriteLine($"{x,12:F2}{y,15:F2}");
     }
-}
-
-// Введення розмірів таблиці
-static void ShowReportTable()
-{
-    int rows = ReadInt("Кількість форм випуску: ", 1, 10);
-    int cols = ReadInt("Кількість днів: ", 1, 31);
-
-    PrintReportTable(rows, cols);
 }
 
 // Обчислення значення клітинки
@@ -316,4 +320,29 @@ static void ShowExperiment()
     Console.WriteLine($"Елемент масиву до виклику: {values[0]}");
     ChangeArray(values);
     Console.WriteLine($"Елемент масиву після виклику: {values[0]}");
+}
+
+// Видалення ціни за номером
+static void RemoveAt(double[] values, ref int count, int index)
+{
+    // Перевірка номера
+    if (index < 1 || index > count)
+    {
+        Console.WriteLine("Некоректний номер!");
+        return;
+    }
+
+    // Зсування елементів вліво
+    for (int i = index - 1; i < count - 1; i++)
+    {
+        values[i] = values[i + 1];
+    }
+
+    // Очищення останнього елемента
+    values[count - 1] = 0;
+
+    // Зменшення лічильника
+    count--;
+
+    Console.WriteLine("Ціну видалено!");
 }
