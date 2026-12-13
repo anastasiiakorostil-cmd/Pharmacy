@@ -20,6 +20,7 @@ while (running)
     Console.WriteLine("3 - Пошук");
     Console.WriteLine("4 - Змінити запис");
     Console.WriteLine("5 - Видалити запис");
+    Console.WriteLine("6 - Підсумки");
     Console.WriteLine("7 - Заповнити готовими записами");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
@@ -39,6 +40,9 @@ while (running)
             break;
         case "5":
             DeleteMedicine(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count);
+            break;
+        case "6":
+            ShowSummary(ids, prices, expiryDays, count);
             break;
         case "7":
             FillDemoData(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
@@ -293,4 +297,38 @@ static void DeleteMedicine(int[] ids,
     }
     count--;
     Console.WriteLine($"Видалено. Залишилося: {count}");
+}
+// Усі підсумки за один прохід
+static void CalculateSummary(int[] ids, double[] prices, int[] expiryDays, int count,
+    out int total, out int expiring, out double min, out int minId,
+    out double max, out int maxId, out double average)
+{
+    total = count;
+    expiring = 0;
+    min = max = average = 0;
+    minId = maxId = 0;
+    if (count == 0) return;
+    min = max = prices[0];
+    minId = maxId = ids[0];
+    double sum = 0;
+    for (int i = 0; i < count; i++)
+    {
+        if (expiryDays[i] >= 0 && expiryDays[i] <= 30) expiring++;
+        if (prices[i] < min) { min = prices[i]; minId = ids[i]; }
+        if (prices[i] > max) { max = prices[i]; maxId = ids[i]; }
+        sum += prices[i];
+    }
+    average = sum / count;
+}
+static void ShowSummary(int[] ids, double[] prices, int[] expiryDays, int count)
+{
+    CalculateSummary(ids, prices, expiryDays, count, out int total,
+        out int expiring, out double min, out int minId,
+        out double max, out int maxId, out double average);
+    if (total == 0) { Console.WriteLine("Сховище порожнє."); return; }
+    Console.WriteLine($"Записів: {total}");
+    Console.WriteLine($"Термін до 30 днів: {expiring}");
+    Console.WriteLine($"Мінімум: {min:F2}, код {minId}");
+    Console.WriteLine($"Максимум: {max:F2}, код {maxId}");
+    Console.WriteLine($"Середня ціна: {average:F2}");
 }
