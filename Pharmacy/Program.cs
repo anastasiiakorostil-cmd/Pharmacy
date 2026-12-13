@@ -32,33 +32,37 @@ while (running)
     Console.WriteLine("3 - Пошук");
     Console.WriteLine("4 - Змінити запис");
     Console.WriteLine("5 - Видалити запис");
-    Console.WriteLine("6 - Підсумки");
+    Console.WriteLine("6 - Зведена таблиця");
     Console.WriteLine("7 - Заповнити готовими записами");
     Console.WriteLine("8 - Довідник форм випуску");
+    Console.WriteLine("9 - Підсумки");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
     switch (Console.ReadLine())
     {
         case "1":
-            PrintMedicines(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
+            PrintMedicines(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
             break;
         case "2":
-            AddMedicine(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
+            AddMedicine(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
             break;
         case "3":
-            Search(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
+            Search(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
             break;
         case "4":
-            EditMedicine(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
+            EditMedicine(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
             break;
         case "5":
             DeleteMedicine(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count);
             break;
         case "6":
+            PrintGrid(BuildGrid(catIds, catCount, formIds, prescriptions, prices, count, false), catNames);
+            break;
+        case "9":
             ShowSummary(ids, prices, expiryDays, count);
             break;
         case "7":
-            FillDemoData(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
+            FillDemoData(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
             break;
         case "8":
             DirectoryMenu(catIds, catNames, catActive, ref catCount, ref nextCatId);
@@ -113,9 +117,9 @@ static bool ReadBool(string prompt)
 }
 static void Header()
 {
-    Console.WriteLine($"{"Код",5} {"Назва",-20} {"Виробник",-20} {"Форма",7} {"К-сть",7} {"Ціна",10} {"Днів",7} {"Рецепт",8}");
+    Console.WriteLine($"{"Код",5} {"Назва",-20} {"Виробник",-20} {"Форма",15} {"К-сть",7} {"Ціна",10} {"Днів",7} {"Рецепт",8}");
 }
-static void PrintRow(int[] ids,
+static void PrintRow(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -124,9 +128,9 @@ static void PrintRow(int[] ids,
     int[] expiryDays,
     bool[] prescriptions, int i)
 {
-    Console.WriteLine($"{ids[i],5} {names[i],-20} {manufacturers[i],-20} {formIds[i],7} {quantities[i],7} {prices[i],10:F2} {expiryDays[i],7} {(prescriptions[i] ? "так" : "ні"),8}");
+    Console.WriteLine($"{ids[i],5} {names[i],-20} {manufacturers[i],-20} {CategoryName(catIds, catNames, catCount, formIds[i]),15} {quantities[i],7} {prices[i],10:F2} {expiryDays[i],7} {(prescriptions[i] ? "так" : "ні"),8}");
 }
-static void PrintMedicines(int[] ids,
+static void PrintMedicines(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -137,10 +141,10 @@ static void PrintMedicines(int[] ids,
 {
     if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
     Header();
-    for (int i = 0; i < count; i++) PrintRow(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, i);
+    for (int i = 0; i < count; i++) PrintRow(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, i);
     Console.WriteLine($"Кількість записів: {count}");
 }
-static void AddMedicine(int[] ids,
+static void AddMedicine(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -150,9 +154,11 @@ static void AddMedicine(int[] ids,
     bool[] prescriptions, ref int count, ref int nextId)
 {
     if (count == ids.Length) { Console.WriteLine("Сховище заповнене!"); return; }
+    int form = ChooseCategory(catIds, catNames, catActive, catCount, 0);
+    if (form == 0) return;
     names[count] = ReadText("Назва: ");
     manufacturers[count] = ReadText("Виробник: ");
-    formIds[count] = ReadInt("Код форми: ", 1, int.MaxValue);
+    formIds[count] = form;
     quantities[count] = ReadInt("Кількість: ", 0, int.MaxValue);
     prices[count] = ReadDouble("Ціна: ", 0.01, 100000);
     expiryDays[count] = ReadInt("Термін (днів): ", 0, int.MaxValue);
@@ -161,7 +167,7 @@ static void AddMedicine(int[] ids,
     count++;
     Console.WriteLine("Запис додано.");
 }
-static void FillDemoData(int[] ids,
+static void FillDemoData(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -171,6 +177,11 @@ static void FillDemoData(int[] ids,
     bool[] prescriptions, ref int count, ref int nextId)
 {
     if (ids.Length - count < 6) { Console.WriteLine("Недостатньо місця."); return; }
+    int[] active = new int[catCount];
+    int activeCount = 0;
+    for (int i = 0; i < catCount; i++)
+        if (catActive[i]) active[activeCount++] = catIds[i];
+    if (activeCount == 0) { Console.WriteLine("Немає активних форм."); return; }
     string[] letters = { "А", "Б", "В", "Г", "Д", "Е" };
     double[] demoPrices = { 85, 120, 65, 150, 95, 110 };
     int[] demoExpiry = { 25, 90, 15, 180, 30, 60 };
@@ -180,7 +191,7 @@ static void FillDemoData(int[] ids,
         ids[count] = nextId++;
         names[count] = "Засіб " + letters[i];
         manufacturers[count] = "Виробник " + letters[i % 3];
-        formIds[count] = i % 3 + 1;
+        formIds[count] = active[i % activeCount];
         quantities[count] = demoQuantities[i];
         prices[count] = demoPrices[i];
         expiryDays[count] = demoExpiry[i];
@@ -190,7 +201,7 @@ static void FillDemoData(int[] ids,
     Console.WriteLine("Додано 6 записів.");
 }
 // Пошук за назвою або ціною
-static void Search(int[] ids,
+static void Search(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -217,7 +228,7 @@ static void Search(int[] ids,
             (mode == 2 && prices[i] >= from && prices[i] <= to))
         {
             if (found == 0) Header();
-            PrintRow(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, i);
+            PrintRow(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, i);
             found++;
         }
     }
@@ -231,7 +242,7 @@ static int FindById(int[] ids, int count, int id)
         if (ids[i] == id) return i;
     return -1;
 }
-static void EditMedicine(int[] ids,
+static void EditMedicine(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -247,7 +258,7 @@ static void EditMedicine(int[] ids,
     // Enter зберігає поточне значення
     names[i] = EditText("Назва", names[i]);
     manufacturers[i] = EditText("Виробник", manufacturers[i]);
-    formIds[i] = EditInt("Форма", formIds[i], 1);
+    formIds[i] = ChooseCategory(catIds, catNames, catActive, catCount, formIds[i]);
     quantities[i] = EditInt("Кількість", quantities[i], 0);
     expiryDays[i] = EditInt("Термін", expiryDays[i], 0);
     while (true)
@@ -399,5 +410,48 @@ static void DirectoryMenu(int[] catIds, string[] catNames, bool[] catActive,
         int i = CategoryIndex(catIds, catCount, ReadInt("Код форми: ", 1, int.MaxValue));
         if (i < 0) Console.WriteLine("Форми немає.");
         else { catActive[i] = false; Console.WriteLine("Форму вимкнено."); }
+    }
+}
+
+static int ChooseCategory(int[] catIds, string[] catNames, bool[] catActive, int catCount, int old)
+{
+    PrintCategories(catIds, catNames, catActive, catCount, true);
+    bool any = false;
+    for (int i = 0; i < catCount; i++) if (catActive[i]) any = true;
+    if (!any) return old;
+    while (true)
+    {
+        Console.Write(old == 0 ? "Код форми: " : $"Форма [{CategoryName(catIds, catNames, catCount, old)}] (Enter - без змін): ");
+        string input = (Console.ReadLine() ?? "").Trim();
+        if (old != 0 && input == "") return old;
+        if (int.TryParse(input, out int id))
+        {
+            int i = CategoryIndex(catIds, catCount, id);
+            if (i >= 0 && catActive[i]) return id;
+        }
+        Console.WriteLine("Виберіть активну форму.");
+    }
+}
+static double[,] BuildGrid(int[] catIds, int catCount, int[] formIds,
+    bool[] prescriptions, double[] prices, int count, bool sumPrices)
+{
+    double[,] grid = new double[catCount, 2];
+    // Рядок - форма випуску, стовпець - ознака рецепта
+    for (int k = 0; k < count; k++)
+    {
+        int row = CategoryIndex(catIds, catCount, formIds[k]);
+        int col = prescriptions[k] ? 1 : 0;
+        if (row >= 0) grid[row, col] += sumPrices ? prices[k] : 1;
+    }
+    return grid;
+}
+static void PrintGrid(double[,] grid, string[] catNames)
+{
+    Console.WriteLine($"{"Форма",-20}{"Без рецепта",15}{"За рецептом",15}");
+    for (int i = 0; i < grid.GetLength(0); i++)
+    {
+        Console.Write($"{catNames[i],-20}");
+        for (int j = 0; j < grid.GetLength(1); j++) Console.Write($"{grid[i, j],15:F2}");
+        Console.WriteLine();
     }
 }
