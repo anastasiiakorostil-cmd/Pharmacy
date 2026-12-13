@@ -11,6 +11,18 @@ double[] prices = new double[Capacity];
 int[] expiryDays = new int[Capacity];
 bool[] prescriptions = new bool[Capacity];
 int count = 0, nextId = 1;
+const int CatCapacity = 20;
+int[] catIds = new int[CatCapacity];
+string[] catNames = new string[CatCapacity];
+bool[] catActive = new bool[CatCapacity];
+int catCount = 4, nextCatId = 5;
+string[] initial = { "Таблетки", "Капсули", "Сироп", "Мазь" };
+for (int i = 0; i < catCount; i++)
+{
+    catIds[i] = i + 1;
+    catNames[i] = initial[i];
+    catActive[i] = true;
+}
 bool running = true;
 while (running)
 {
@@ -22,6 +34,7 @@ while (running)
     Console.WriteLine("5 - Видалити запис");
     Console.WriteLine("6 - Підсумки");
     Console.WriteLine("7 - Заповнити готовими записами");
+    Console.WriteLine("8 - Довідник форм випуску");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
     switch (Console.ReadLine())
@@ -46,6 +59,9 @@ while (running)
             break;
         case "7":
             FillDemoData(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
+            break;
+        case "8":
+            DirectoryMenu(catIds, catNames, catActive, ref catCount, ref nextCatId);
             break;
         case "0": running = false; break;
         default: Console.WriteLine("Немає такого пункту."); break;
@@ -331,4 +347,57 @@ static void ShowSummary(int[] ids, double[] prices, int[] expiryDays, int count)
     Console.WriteLine($"Мінімум: {min:F2}, код {minId}");
     Console.WriteLine($"Максимум: {max:F2}, код {maxId}");
     Console.WriteLine($"Середня ціна: {average:F2}");
+}
+
+static int CategoryIndex(int[] catIds, int catCount, int id)
+{
+    for (int i = 0; i < catCount; i++)
+        if (catIds[i] == id) return i;
+    return -1;
+}
+static string CategoryName(int[] catIds, string[] catNames, int catCount, int id)
+{
+    int i = CategoryIndex(catIds, catCount, id);
+    return i < 0 ? "(невідома)" : catNames[i];
+}
+static void AddCategory(int[] catIds, string[] catNames, bool[] catActive,
+    ref int catCount, ref int nextCatId)
+{
+    if (catCount == catIds.Length) { Console.WriteLine("Довідник заповнений."); return; }
+    string name = ReadText("Назва форми: ");
+    // Перевірка повторення назви без урахування регістру
+    for (int i = 0; i < catCount; i++)
+        if (string.Equals(catNames[i], name, StringComparison.OrdinalIgnoreCase))
+        { Console.WriteLine("Така форма вже є."); return; }
+    catIds[catCount] = nextCatId++;
+    catNames[catCount] = name;
+    catActive[catCount] = true;
+    catCount++;
+    Console.WriteLine("Форму додано.");
+}
+static void PrintCategories(int[] catIds, string[] catNames, bool[] catActive, int catCount, bool onlyActive)
+{
+    int shown = 0;
+    for (int i = 0; i < catCount; i++)
+        if (!onlyActive || catActive[i])
+        {
+            Console.WriteLine($"{catIds[i]} - {catNames[i]} ({(catActive[i] ? "активна" : "вимкнена")})");
+            shown++;
+        }
+    if (shown == 0) Console.WriteLine("Немає доступних форм.");
+}
+static void DirectoryMenu(int[] catIds, string[] catNames, bool[] catActive,
+    ref int catCount, ref int nextCatId)
+{
+    Console.WriteLine("1 - Перегляд, 2 - Додавання, 3 - Вимкнення");
+    int choice = ReadInt("Вибір: ", 1, 3);
+    if (choice == 1) PrintCategories(catIds, catNames, catActive, catCount, false);
+    if (choice == 2) AddCategory(catIds, catNames, catActive, ref catCount, ref nextCatId);
+    if (choice == 3)
+    {
+        PrintCategories(catIds, catNames, catActive, catCount, false);
+        int i = CategoryIndex(catIds, catCount, ReadInt("Код форми: ", 1, int.MaxValue));
+        if (i < 0) Console.WriteLine("Форми немає.");
+        else { catActive[i] = false; Console.WriteLine("Форму вимкнено."); }
+    }
 }
