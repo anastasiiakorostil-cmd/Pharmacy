@@ -56,7 +56,9 @@ while (running)
             DeleteMedicine(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count);
             break;
         case "6":
-            PrintGrid(BuildGrid(catIds, catCount, formIds, prescriptions, prices, count, false), catNames);
+            if (count == 0) { Console.WriteLine("Сховище порожнє."); break; }
+            int mode = ReadInt("1 - Кількість записів, 2 - Сума цін: ", 1, 2);
+            PrintGrid(BuildGrid(catIds, catCount, formIds, prescriptions, prices, count, mode == 2), catNames);
             break;
         case "9":
             ShowSummary(ids, prices, expiryDays, count);
@@ -447,11 +449,32 @@ static double[,] BuildGrid(int[] catIds, int catCount, int[] formIds,
 }
 static void PrintGrid(double[,] grid, string[] catNames)
 {
-    Console.WriteLine($"{"Форма",-20}{"Без рецепта",15}{"За рецептом",15}");
-    for (int i = 0; i < grid.GetLength(0); i++)
+    int rows = grid.GetLength(0), cols = grid.GetLength(1);
+    if (rows == 0) { Console.WriteLine("Довідник порожній."); return; }
+    double[] colTotals = new double[cols];
+    double grandTotal = 0;
+    Console.WriteLine($"{"Форма",-20}{"Без рецепта",15}{"За рецептом",15}{"Разом",15}");
+    for (int i = 0; i < rows; i++)
     {
+        double rowTotal = 0;
         Console.Write($"{catNames[i],-20}");
-        for (int j = 0; j < grid.GetLength(1); j++) Console.Write($"{grid[i, j],15:F2}");
-        Console.WriteLine();
+        for (int j = 0; j < cols; j++)
+        {
+            Console.Write($"{grid[i, j],15:F2}");
+            rowTotal += grid[i, j];
+            colTotals[j] += grid[i, j];
+        }
+        Console.WriteLine($"{rowTotal,15:F2}");
+        grandTotal += rowTotal;
     }
+    double colSum = 0;
+    Console.Write($"{"Разом",-20}");
+    for (int j = 0; j < cols; j++)
+    {
+        Console.Write($"{colTotals[j],15:F2}");
+        colSum += colTotals[j];
+    }
+    Console.WriteLine($"{grandTotal,15:F2}");
+    Console.WriteLine($"Сума рядків: {grandTotal:F2}; сума стовпців: {colSum:F2}");
+    Console.WriteLine(Math.Abs(grandTotal - colSum) < 0.000001 ? "Підсумки збігаються." : "Помилка підсумків.");
 }
