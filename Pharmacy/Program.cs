@@ -18,6 +18,8 @@ while (running)
     Console.WriteLine("1 - Показати всі записи");
     Console.WriteLine("2 - Додати запис");
     Console.WriteLine("3 - Пошук");
+    Console.WriteLine("4 - Змінити запис");
+    Console.WriteLine("5 - Видалити запис");
     Console.WriteLine("7 - Заповнити готовими записами");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
@@ -31,6 +33,12 @@ while (running)
             break;
         case "3":
             Search(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
+            break;
+        case "4":
+            EditMedicine(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
+            break;
+        case "5":
+            DeleteMedicine(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count);
             break;
         case "7":
             FillDemoData(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
@@ -195,4 +203,94 @@ static void Search(int[] ids,
     }
     if (found == 0) Console.WriteLine("Нічого не знайдено.");
     else Console.WriteLine($"Знайдено: {found}");
+}
+// Пошук індексу за кодом
+static int FindById(int[] ids, int count, int id)
+{
+    for (int i = 0; i < count; i++)
+        if (ids[i] == id) return i;
+    return -1;
+}
+static void EditMedicine(int[] ids,
+    string[] names,
+    string[] manufacturers,
+    int[] formIds,
+    int[] quantities,
+    double[] prices,
+    int[] expiryDays,
+    bool[] prescriptions, int count)
+{
+    if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+    int id = ReadInt("Код: ", 1, int.MaxValue);
+    int i = FindById(ids, count, id);
+    if (i == -1) { Console.WriteLine("Запису немає."); return; }
+    // Enter зберігає поточне значення
+    names[i] = EditText("Назва", names[i]);
+    manufacturers[i] = EditText("Виробник", manufacturers[i]);
+    formIds[i] = EditInt("Форма", formIds[i], 1);
+    quantities[i] = EditInt("Кількість", quantities[i], 0);
+    expiryDays[i] = EditInt("Термін", expiryDays[i], 0);
+    while (true)
+    {
+        Console.Write($"Ціна [{prices[i]}]: ");
+        string s = (Console.ReadLine() ?? "").Trim();
+        if (s == "") break;
+        if (double.TryParse(s, out double v) && v >= 0.01 && v <= 100000) { prices[i] = v; break; }
+        Console.WriteLine("Некоректна ціна.");
+    }
+    while (true)
+    {
+        Console.Write($"Рецепт [{(prescriptions[i] ? "так" : "ні")}]: ");
+        string s = (Console.ReadLine() ?? "").Trim().ToLower();
+        if (s == "") break;
+        if (s == "так" || s == "ні") { prescriptions[i] = s == "так"; break; }
+        Console.WriteLine("Введіть так або ні.");
+    }
+    Console.WriteLine("Запис змінено.");
+}
+static string EditText(string label, string old)
+{
+    Console.Write($"{label} [{old}]: ");
+    string s = (Console.ReadLine() ?? "").Trim();
+    return s == "" ? old : s;
+}
+static int EditInt(string label, int old, int min)
+{
+    while (true)
+    {
+        Console.Write($"{label} [{old}]: ");
+        string s = (Console.ReadLine() ?? "").Trim();
+        if (s == "") return old;
+        if (int.TryParse(s, out int v) && v >= min) return v;
+        Console.WriteLine("Некоректне число.");
+    }
+}
+// Видалення зі зсувом усіх масивів
+static void DeleteMedicine(int[] ids,
+    string[] names,
+    string[] manufacturers,
+    int[] formIds,
+    int[] quantities,
+    double[] prices,
+    int[] expiryDays,
+    bool[] prescriptions, ref int count)
+{
+    if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+    int id = ReadInt("Код: ", 1, int.MaxValue);
+    int index = FindById(ids, count, id);
+    if (index == -1) { Console.WriteLine("Запису немає."); return; }
+    if (!ReadBool($"Видалити {names[index]}? (так/ні): ")) { Console.WriteLine("Скасовано."); return; }
+    for (int i = index; i < count - 1; i++)
+    {
+        ids[i] = ids[i + 1];
+        names[i] = names[i + 1];
+        manufacturers[i] = manufacturers[i + 1];
+        formIds[i] = formIds[i + 1];
+        quantities[i] = quantities[i + 1];
+        prices[i] = prices[i + 1];
+        expiryDays[i] = expiryDays[i + 1];
+        prescriptions[i] = prescriptions[i + 1];
+    }
+    count--;
+    Console.WriteLine($"Видалено. Залишилося: {count}");
 }
