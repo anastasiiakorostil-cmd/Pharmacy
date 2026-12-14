@@ -61,15 +61,16 @@ while (true)
         Console.WriteLine("=== АПТЕКА ===");
         Console.WriteLine($"Роль: {roles[currentUser]}");
         Console.WriteLine("1 - Показати всі записи");
-        Console.WriteLine("2 - Додати запис");
+        if (admin) Console.WriteLine("2 - Додати запис");
         Console.WriteLine("3 - Пошук");
-        Console.WriteLine("4 - Змінити запис");
-        Console.WriteLine("5 - Видалити запис");
+        if (admin) Console.WriteLine("4 - Змінити запис");
+        if (admin) Console.WriteLine("5 - Видалити запис");
         Console.WriteLine("6 - Зведена таблиця");
-        Console.WriteLine("7 - Заповнити готовими записами");
-        Console.WriteLine("8 - Довідник форм випуску");
+        if (admin) Console.WriteLine("7 - Заповнити готовими записами");
+        if (admin) Console.WriteLine("8 - Довідник форм випуску");
         Console.WriteLine("9 - Підсумки");
-        Console.WriteLine("10 - Дослід з кодами символів");
+        if (admin) Console.WriteLine("10 - Дослід з кодами символів");
+        Console.WriteLine("11 - Змінити пароль");
         Console.WriteLine("0 - Вийти з облікового запису");
         Console.Write("Ваш вибір: ");
         switch (Console.ReadLine())
@@ -78,16 +79,16 @@ while (true)
                 PrintMedicines(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
                 break;
             case "2":
-                AddMedicine(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
+                AddMedicine(admin, catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
                 break;
             case "3":
                 Search(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
                 break;
             case "4":
-                EditMedicine(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
+                EditMedicine(admin, catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, count);
                 break;
             case "5":
-                DeleteMedicine(ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count);
+                DeleteMedicine(admin, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count);
                 break;
             case "6":
                 if (count == 0) { Console.WriteLine("Сховище порожнє."); break; }
@@ -98,12 +99,13 @@ while (true)
                 ShowSummary(ids, prices, expiryDays, count);
                 break;
             case "7":
-                FillDemoData(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
+                FillDemoData(admin, catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
                 break;
             case "8":
-                DirectoryMenu(catIds, catNames, catActive, ref catCount, ref nextCatId);
+                DirectoryMenu(admin, catIds, catNames, catActive, ref catCount, ref nextCatId);
                 break;
-            case "10": TextExperiment(); break;
+            case "10": if (RequireAdmin(admin)) TextExperiment(); break;
+            case "11": ChangePassword(currentUser); break;
             case "0": running = false; break;
             default: Console.WriteLine("Немає такого пункту."); break;
         }
@@ -185,7 +187,7 @@ static void PrintMedicines(int[] catIds, string[] catNames, bool[] catActive, in
     for (int i = 0; i < count; i++) PrintRow(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, i);
     Console.WriteLine($"Кількість записів: {count}");
 }
-static void AddMedicine(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
+static void AddMedicine(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -194,6 +196,7 @@ static void AddMedicine(int[] catIds, string[] catNames, bool[] catActive, int c
     int[] expiryDays,
     bool[] prescriptions, ref int count, ref int nextId)
 {
+    if (!RequireAdmin(admin)) return;
     if (count == ids.Length) { Console.WriteLine("Сховище заповнене!"); return; }
     int form = ChooseCategory(catIds, catNames, catActive, catCount, 0);
     if (form == 0) return;
@@ -208,7 +211,7 @@ static void AddMedicine(int[] catIds, string[] catNames, bool[] catActive, int c
     count++;
     Console.WriteLine("Запис додано.");
 }
-static void FillDemoData(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
+static void FillDemoData(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -217,6 +220,7 @@ static void FillDemoData(int[] catIds, string[] catNames, bool[] catActive, int 
     int[] expiryDays,
     bool[] prescriptions, ref int count, ref int nextId)
 {
+    if (!RequireAdmin(admin)) return;
     if (ids.Length - count < 6) { Console.WriteLine("Недостатньо місця."); return; }
     int[] active = new int[catCount];
     int activeCount = 0;
@@ -306,7 +310,7 @@ static int FindById(int[] ids, int count, int id)
         if (ids[i] == id) return i;
     return -1;
 }
-static void EditMedicine(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
+static void EditMedicine(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -315,6 +319,7 @@ static void EditMedicine(int[] catIds, string[] catNames, bool[] catActive, int 
     int[] expiryDays,
     bool[] prescriptions, int count)
 {
+    if (!RequireAdmin(admin)) return;
     if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
     int id = ReadInt("Код: ", 1, int.MaxValue);
     int i = FindById(ids, count, id);
@@ -367,7 +372,7 @@ static int EditInt(string label, int old, int min)
     }
 }
 // Видалення зі зсувом усіх масивів
-static void DeleteMedicine(int[] ids,
+static void DeleteMedicine(bool admin, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -376,6 +381,7 @@ static void DeleteMedicine(int[] ids,
     int[] expiryDays,
     bool[] prescriptions, ref int count)
 {
+    if (!RequireAdmin(admin)) return;
     if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
     int id = ReadInt("Код: ", 1, int.MaxValue);
     int index = FindById(ids, count, id);
@@ -467,9 +473,10 @@ static void PrintCategories(int[] catIds, string[] catNames, bool[] catActive, i
         }
     if (shown == 0) Console.WriteLine("Немає доступних форм.");
 }
-static void DirectoryMenu(int[] catIds, string[] catNames, bool[] catActive,
+static void DirectoryMenu(bool admin, int[] catIds, string[] catNames, bool[] catActive,
     ref int catCount, ref int nextCatId)
 {
+    if (!RequireAdmin(admin)) return;
     Console.WriteLine("1 - Перегляд, 2 - Додавання, 3 - Вимкнення");
     int choice = ReadInt("Вибір: ", 1, 3);
     if (choice == 1) PrintCategories(catIds, catNames, catActive, catCount, false);
@@ -679,4 +686,27 @@ int Login()
             return i;
     Console.WriteLine("Неправильний логін або пароль.");
     return -1;
+}
+static bool RequireAdmin(bool admin)
+{
+    if (admin) return true;
+    Console.WriteLine("Доступ заборонено.");
+    return false;
+}
+void ChangePassword(int index)
+{
+    if (PasswordHash(ReadPassword("Поточний пароль: ")) != hashes[index])
+    {
+        Console.WriteLine("Неправильний пароль.");
+        return;
+    }
+    string password = ReadPassword("Новий пароль: ");
+    string repeat = ReadPassword("Повторіть новий пароль: ");
+    if (password.Length < 4 || password != repeat)
+    {
+        Console.WriteLine("Паролі не збігаються або закороткі.");
+        return;
+    }
+    hashes[index] = PasswordHash(password);
+    Console.WriteLine("Пароль змінено.");
 }
