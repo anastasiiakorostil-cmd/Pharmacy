@@ -133,7 +133,7 @@ static void PrintRow(int[] catIds, string[] catNames, bool[] catActive, int catC
     int[] expiryDays,
     bool[] prescriptions, int i)
 {
-    Console.WriteLine($"{ids[i],5} {names[i],-20} {manufacturers[i],-20} {CategoryName(catIds, catNames, catCount, formIds[i]),15} {quantities[i],7} {prices[i],10:F2} {expiryDays[i],7} {(prescriptions[i] ? "так" : "ні"),8}");
+    Console.WriteLine($"{ids[i],5} {Fit(names[i], 20)} {Fit(manufacturers[i], 20)} {Fit(CategoryName(catIds, catNames, catCount, formIds[i]), 15)} {quantities[i],7} {prices[i],10:F2} {expiryDays[i],7} {(prescriptions[i] ? "так" : "ні"),8}");
 }
 static void PrintMedicines(int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
@@ -234,7 +234,7 @@ static void Search(int[] catIds, string[] catNames, bool[] catActive, int catCou
     int found = 0;
     for (int i = 0; i < count; i++)
     {
-        if ((mode == 1 && names[i].Contains(query)) ||
+        if ((mode == 1 && names[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) ||
             (mode == 2 && prices[i] >= from && prices[i] <= to))
         {
             if (found == 0) Header();
@@ -471,7 +471,7 @@ static void PrintGrid(double[,] grid, string[] catNames)
     for (int i = 0; i < rows; i++)
     {
         double rowTotal = 0;
-        Console.Write($"{catNames[i],-20}");
+        Console.Write($"{Fit(catNames[i], 20)}");
         for (int j = 0; j < cols; j++)
         {
             Console.Write($"{grid[i, j],15:F2}");
@@ -511,4 +511,10 @@ static bool ValidName(string value)
         else if (c != ' ' && c != '-' && c != '\'' && c != '’') return false;
     }
     return letters >= 2;
+}
+
+static string Fit(string value, int width)
+{
+    if (value.Length <= width) return value.PadRight(width);
+    return value.Substring(0, width - 1) + "…";
 }
