@@ -36,6 +36,7 @@ while (running)
     Console.WriteLine("7 - Заповнити готовими записами");
     Console.WriteLine("8 - Довідник форм випуску");
     Console.WriteLine("9 - Підсумки");
+    Console.WriteLine("10 - Дослід з кодами символів");
     Console.WriteLine("0 - Вихід");
     Console.Write("Ваш вибір: ");
     switch (Console.ReadLine())
@@ -69,6 +70,7 @@ while (running)
         case "8":
             DirectoryMenu(catIds, catNames, catActive, ref catCount, ref nextCatId);
             break;
+        case "10": TextExperiment(); break;
         case "0": running = false; break;
         default: Console.WriteLine("Немає такого пункту."); break;
     }
@@ -542,4 +544,56 @@ static bool Matches(string value, string query, int mode)
     if (mode == 2)
         return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
     return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+}
+
+static void TextExperiment()
+{
+    Console.Write("Введіть рядок: ");
+    string s = Console.ReadLine() ?? "";
+    int count = 0;
+    Console.WriteLine("Символ | Код Unicode | Байти UTF-8");
+    for (int i = 0; i < s.Length; i++)
+    {
+        int length = char.IsSurrogatePair(s, i) ? 2 : 1;
+        string symbol = s.Substring(i, length);
+        int code = length == 2 ? char.ConvertToUtf32(s, i) : (int)s[i];
+        Console.WriteLine($"{(symbol == " " ? "пробіл" : symbol)} | {code} | {Encoding.UTF8.GetByteCount(symbol)}");
+        count++;
+        i += length - 1;
+    }
+    Console.WriteLine($"Символів: {count}; байтів: {Encoding.UTF8.GetByteCount(s)}");
+}
+static int PasswordHash(string password)
+{
+    int hash = 7;
+    for (int i = 0; i < password.Length; i++)
+        hash = unchecked(hash * 31 + (int)password[i]);
+    return hash;
+}
+static string ReadPassword(string prompt)
+{
+    Console.Write(prompt);
+    string password = "";
+    while (true)
+    {
+        ConsoleKeyInfo key = Console.ReadKey(true);
+        if (key.Key == ConsoleKey.Enter)
+        {
+            Console.WriteLine();
+            return password;
+        }
+        if (key.Key == ConsoleKey.Backspace)
+        {
+            if (password.Length > 0)
+            {
+                password = password.Substring(0, password.Length - 1);
+                Console.Write("\b \b");
+            }
+        }
+        else if (!char.IsControl(key.KeyChar))
+        {
+            password += key.KeyChar;
+            Console.Write("*");
+        }
+    }
 }
