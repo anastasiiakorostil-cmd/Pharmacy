@@ -85,11 +85,12 @@ static string ReadText(string prompt)
     while (true)
     {
         Console.Write(prompt);
-        string s = (Console.ReadLine() ?? "").Trim();
-        if (s.Length > 0) return s;
-        Console.WriteLine("Введіть текст!");
+        string s = Normalize(Console.ReadLine());
+        if (s.Length <= 100 && ValidName(s)) return s;
+        Console.WriteLine("Введіть назву до 100 символів, щонайменше дві літери.");
     }
 }
+
 static int ReadInt(string prompt, int min, int max)
 {
     while (true)
@@ -112,9 +113,11 @@ static bool ReadBool(string prompt)
 {
     while (true)
     {
-        string s = ReadText(prompt).ToLower();
+        Console.Write(prompt);
+        string s = Normalize(Console.ReadLine()).ToLower();
         if (s == "так") return true;
         if (s == "ні") return false;
+        Console.WriteLine("Введіть так або ні.");
     }
 }
 static void Header()
@@ -216,7 +219,12 @@ static void Search(int[] catIds, string[] catNames, bool[] catActive, int catCou
     int mode = ReadInt("1 - назва, 2 - ціна: ", 1, 2);
     string query = "";
     double from = 0, to = 0;
-    if (mode == 1) query = ReadText("Частина назви: ");
+    if (mode == 1)
+    {
+        Console.Write("Частина назви: ");
+        query = Normalize(Console.ReadLine());
+        if (query.Length == 0) { Console.WriteLine("Порожній запит."); return; }
+    }
     else
     {
         from = ReadDouble("Від: ", 0, 100000);
@@ -283,10 +291,16 @@ static void EditMedicine(int[] catIds, string[] catNames, bool[] catActive, int 
 }
 static string EditText(string label, string old)
 {
-    Console.Write($"{label} [{old}]: ");
-    string s = (Console.ReadLine() ?? "").Trim();
-    return s == "" ? old : s;
+    while (true)
+    {
+        Console.Write($"{label} [{old}]: ");
+        string s = Normalize(Console.ReadLine());
+        if (s == "") return old;
+        if (s.Length <= 100 && ValidName(s)) return s;
+        Console.WriteLine("Некоректна назва.");
+    }
 }
+
 static int EditInt(string label, int old, int min)
 {
     while (true)
@@ -477,4 +491,24 @@ static void PrintGrid(double[,] grid, string[] catNames)
     Console.WriteLine($"{grandTotal,15:F2}");
     Console.WriteLine($"Сума рядків: {grandTotal:F2}; сума стовпців: {colSum:F2}");
     Console.WriteLine(Math.Abs(grandTotal - colSum) < 0.000001 ? "Підсумки збігаються." : "Помилка підсумків.");
+}
+
+static string Normalize(string input)
+{
+    if (input == null) return "";
+    string result = input.Trim();
+    while (result.Contains("  "))
+        result = result.Replace("  ", " ");
+    return result;
+}
+static bool ValidName(string value)
+{
+    int letters = 0;
+    for (int i = 0; i < value.Length; i++)
+    {
+        char c = value[i];
+        if (char.IsLetter(c)) letters++;
+        else if (c != ' ' && c != '-' && c != '\'' && c != '’') return false;
+    }
+    return letters >= 2;
 }
