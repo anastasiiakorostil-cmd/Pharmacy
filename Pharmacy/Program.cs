@@ -35,25 +35,33 @@ bool[] userActive = new bool[UserCapacity];
 int userCount = 0, nextUserId = 1;
 Console.WriteLine("Папка даних: " + AppContext.BaseDirectory);
 Console.WriteLine(PathTo("records.txt"));
-LoadRecords();
-if (userCount == 0)
-{
-    userIds[0] = nextUserId++;
-    logins[0] = "admin";
-    hashes[0] = PasswordHash("admin123");
-    fullNames[0] = "Адміністратор";
-    roles[0] = "адміністратор";
-    userActive[0] = true;
-    userCount++;
-}
+bool dirty = false;
+Console.WriteLine(PathTo("categories.txt"));
+Console.WriteLine(PathTo("users.txt"));
+LoadAll();
 while (true)
 {
+    if (userCount == 0)
+    {
+        userIds[0] = nextUserId++;
+        logins[0] = "admin";
+        hashes[0] = PasswordHash("admin123");
+        fullNames[0] = "Адміністратор";
+        roles[0] = "адміністратор";
+        userActive[0] = true;
+        userCount++;
+        dirty = true;
+    }
     Console.WriteLine("=== ВХІД В АПТЕКУ ===");
     Console.WriteLine("1 - Увійти");
     Console.WriteLine("2 - Зареєструватися");
     Console.WriteLine("0 - Завершити програму");
     string choice = Console.ReadLine();
-    if (choice == "0") break;
+    if (choice == "0")
+    {
+        if (dirty && ReadBool("Зберегти зміни? (так/ні): ") && !SaveAll()) continue;
+        break;
+    }
     if (choice == "2") { Register(); continue; }
     if (choice != "1") continue;
     int currentUser = Login();
@@ -105,8 +113,11 @@ while (true)
             case "9":
                 ShowSummary(ids, prices, expiryDays, count);
                 break;
-            case "7": if (RequireAdmin(admin)) SaveRecords(); break;
-            case "8": if (RequireAdmin(admin)) LoadRecords(); break;
+            case "7": if (RequireAdmin(admin)) SaveAll(); break;
+            case "8":
+                if (RequireAdmin(admin) && (!dirty || ReadBool("Відкинути незбережені зміни? (так/ні): ")))
+                { LoadAll(); running = false; }
+                break;
             case "12":
                 FillDemoData(admin, catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
                 break;
@@ -196,7 +207,7 @@ static void PrintMedicines(int[] catIds, string[] catNames, bool[] catActive, in
     for (int i = 0; i < count; i++) PrintRow(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, i);
     Console.WriteLine($"Кількість записів: {count}");
 }
-static void AddMedicine(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
+void AddMedicine(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -218,9 +229,9 @@ static void AddMedicine(bool admin, int[] catIds, string[] catNames, bool[] catA
     prescriptions[count] = ReadBool("За рецептом (так/ні): ");
     ids[count] = nextId++;
     count++;
-    Console.WriteLine("Запис додано.");
+    dirty = true; Console.WriteLine("Запис додано.");
 }
-static void FillDemoData(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
+void FillDemoData(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -251,6 +262,7 @@ static void FillDemoData(bool admin, int[] catIds, string[] catNames, bool[] cat
         expiryDays[count] = demoExpiry[i];
         prescriptions[count] = i == 1 || i == 3;
         count++;
+        dirty = true;
     }
     Console.WriteLine("Додано 6 записів.");
 }
@@ -319,7 +331,7 @@ static int FindById(int[] ids, int count, int id)
         if (ids[i] == id) return i;
     return -1;
 }
-static void EditMedicine(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
+void EditMedicine(bool admin, int[] catIds, string[] catNames, bool[] catActive, int catCount, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -355,7 +367,7 @@ static void EditMedicine(bool admin, int[] catIds, string[] catNames, bool[] cat
         if (s == "так" || s == "ні") { prescriptions[i] = s == "так"; break; }
         Console.WriteLine("Введіть так або ні.");
     }
-    Console.WriteLine("Запис змінено.");
+    dirty = true; Console.WriteLine("Запис змінено.");
 }
 static string EditText(string label, string old)
 {
@@ -381,7 +393,7 @@ static int EditInt(string label, int old, int min)
     }
 }
 // Видалення зі зсувом усіх масивів
-static void DeleteMedicine(bool admin, int[] ids,
+void DeleteMedicine(bool admin, int[] ids,
     string[] names,
     string[] manufacturers,
     int[] formIds,
@@ -408,7 +420,7 @@ static void DeleteMedicine(bool admin, int[] ids,
         prescriptions[i] = prescriptions[i + 1];
     }
     count--;
-    Console.WriteLine($"Видалено. Залишилося: {count}");
+    dirty = true; Console.WriteLine($"Видалено. Залишилося: {count}");
 }
 // Усі підсумки за один прохід
 static void CalculateSummary(int[] ids, double[] prices, int[] expiryDays, int count,
@@ -456,7 +468,7 @@ static string CategoryName(int[] catIds, string[] catNames, int catCount, int id
     int i = CategoryIndex(catIds, catCount, id);
     return i < 0 ? "(невідома)" : catNames[i];
 }
-static void AddCategory(int[] catIds, string[] catNames, bool[] catActive,
+void AddCategory(int[] catIds, string[] catNames, bool[] catActive,
     ref int catCount, ref int nextCatId)
 {
     if (catCount == catIds.Length) { Console.WriteLine("Довідник заповнений."); return; }
@@ -469,7 +481,7 @@ static void AddCategory(int[] catIds, string[] catNames, bool[] catActive,
     catNames[catCount] = name;
     catActive[catCount] = true;
     catCount++;
-    Console.WriteLine("Форму додано.");
+    dirty = true; Console.WriteLine("Форму додано.");
 }
 static void PrintCategories(int[] catIds, string[] catNames, bool[] catActive, int catCount, bool onlyActive)
 {
@@ -482,7 +494,7 @@ static void PrintCategories(int[] catIds, string[] catNames, bool[] catActive, i
         }
     if (shown == 0) Console.WriteLine("Немає доступних форм.");
 }
-static void DirectoryMenu(bool admin, int[] catIds, string[] catNames, bool[] catActive,
+void DirectoryMenu(bool admin, int[] catIds, string[] catNames, bool[] catActive,
     ref int catCount, ref int nextCatId)
 {
     if (!RequireAdmin(admin)) return;
@@ -495,7 +507,7 @@ static void DirectoryMenu(bool admin, int[] catIds, string[] catNames, bool[] ca
         PrintCategories(catIds, catNames, catActive, catCount, false);
         int i = CategoryIndex(catIds, catCount, ReadInt("Код форми: ", 1, int.MaxValue));
         if (i < 0) Console.WriteLine("Форми немає.");
-        else { catActive[i] = false; Console.WriteLine("Форму вимкнено."); }
+        else { dirty = true; catActive[i] = false; Console.WriteLine("Форму вимкнено."); }
     }
 }
 
@@ -656,7 +668,7 @@ bool Register()
     }
     Console.Write("Логін: ");
     string login = Normalize(Console.ReadLine());
-    if (login.Length < 3 || login.Length > 20 || login.Contains(" "))
+    if (login.Length < 3 || login.Length > 20 || (login.Contains(" ") || login.Contains(";")))
     {
         Console.WriteLine("Логін: від 3 до 20 символів без пробілів.");
         return false;
@@ -681,7 +693,7 @@ bool Register()
     roles[userCount] = "користувач";
     userActive[userCount] = true;
     userCount++;
-    Console.WriteLine($"Користувача {login} створено.");
+    dirty = true; Console.WriteLine($"Користувача {login} створено.");
     return true;
 }
 int Login()
@@ -716,7 +728,7 @@ void ChangePassword(int index)
         Console.WriteLine("Паролі не збігаються або закороткі.");
         return;
     }
-    hashes[index] = PasswordHash(password);
+    dirty = true; hashes[index] = PasswordHash(password);
     Console.WriteLine("Пароль змінено.");
 }
 
@@ -790,4 +802,78 @@ void LoadRecords()
         if (id >= nextId) nextId = id + 1;
     }
     Console.WriteLine($"Завантажено записів: {count}.");
+}
+
+bool SaveAll()
+{
+    string[] categories = new string[catCount];
+    for (int i = 0; i < catCount; i++)
+        categories[i] = catIds[i] + ";" + catNames[i] + ";" + catActive[i];
+    string[] users = new string[userCount];
+    for (int i = 0; i < userCount; i++)
+        users[i] = userIds[i] + ";" + logins[i] + ";" + hashes[i] + ";" +
+            fullNames[i] + ";" + roles[i] + ";" + userActive[i];
+    bool a = WriteLines("categories.txt", categories);
+    bool b = SaveRecords();
+    bool c = WriteLines("users.txt", users);
+    if (a && b && c) { dirty = false; return true; }
+    return false;
+}
+void LoadAll()
+{
+    LoadCategories();
+    LoadRecords();
+    LoadUsers();
+    dirty = false;
+}
+void LoadCategories()
+{
+    string[] lines = ReadLines("categories.txt");
+    if (lines == null) return;
+    catCount = 0;
+    nextCatId = 1;
+    for (int i = 0; i < lines.Length && catCount < CatCapacity; i++)
+    {
+        if (lines[i].Trim() == "") continue;
+        string[] a = lines[i].Split(';');
+        if (a.Length != 3 || !int.TryParse(a[0], out int id) || id <= 0 || id == int.MaxValue ||
+            !ValidName(a[1]) || !bool.TryParse(a[2], out bool active) || CategoryIndex(catIds, catCount, id) >= 0)
+        { Console.WriteLine($"Пропущено рядок довідника {i + 1}."); continue; }
+        catIds[catCount] = id;
+        catNames[catCount] = a[1];
+        catActive[catCount] = active;
+        catCount++;
+        if (id >= nextCatId) nextCatId = id + 1;
+    }
+    Console.WriteLine($"Завантажено форм: {catCount}.");
+}
+void LoadUsers()
+{
+    string[] lines = ReadLines("users.txt");
+    if (lines == null) return;
+    userCount = 0;
+    nextUserId = 1;
+    for (int i = 0; i < lines.Length && userCount < UserCapacity; i++)
+    {
+        if (lines[i].Trim() == "") continue;
+        string[] a = lines[i].Split(';');
+        if (a.Length != 6 || !int.TryParse(a[0], out int id) || id <= 0 || id == int.MaxValue ||
+            a[1].Length < 3 || a[1].Length > 20 || a[1].Contains(" ") ||
+            !int.TryParse(a[2], out int hash) || !ValidName(a[3]) ||
+            (a[4] != "адміністратор" && a[4] != "користувач") || !bool.TryParse(a[5], out bool active))
+        { Console.WriteLine($"Пропущено рядок користувачів {i + 1}."); continue; }
+        bool duplicate = false;
+        for (int j = 0; j < userCount; j++)
+            if (userIds[j] == id || string.Equals(logins[j], a[1], StringComparison.OrdinalIgnoreCase)) duplicate = true;
+        if (duplicate) continue;
+        userIds[userCount] = id;
+        logins[userCount] = a[1];
+        hashes[userCount] = hash;
+        fullNames[userCount] = a[3];
+        roles[userCount] = a[4];
+        userActive[userCount] = active;
+        userCount++;
+        if (id >= nextUserId) nextUserId = id + 1;
+    }
+    Console.WriteLine($"Завантажено користувачів: {userCount}.");
 }
