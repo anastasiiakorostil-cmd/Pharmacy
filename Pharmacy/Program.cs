@@ -35,6 +35,7 @@ bool[] userActive = new bool[UserCapacity];
 int userCount = 0, nextUserId = 1;
 Console.WriteLine("Папка даних: " + AppContext.BaseDirectory);
 Console.WriteLine(PathTo("records.txt"));
+LoadRecords();
 if (userCount == 0)
 {
     userIds[0] = nextUserId++;
@@ -73,6 +74,7 @@ while (true)
         if (admin) Console.WriteLine("12 - Заповнити готовими записами");
         if (admin) Console.WriteLine("13 - Довідник форм випуску");
         if (admin) Console.WriteLine("7 - Зберегти у файл");
+        if (admin) Console.WriteLine("8 - Завантажити з файлу");
         Console.WriteLine("9 - Підсумки");
         if (admin) Console.WriteLine("10 - Дослід з кодами символів");
         Console.WriteLine("11 - Змінити пароль");
@@ -104,6 +106,7 @@ while (true)
                 ShowSummary(ids, prices, expiryDays, count);
                 break;
             case "7": if (RequireAdmin(admin)) SaveRecords(); break;
+            case "8": if (RequireAdmin(admin)) LoadRecords(); break;
             case "12":
                 FillDemoData(admin, catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
                 break;
@@ -741,4 +744,50 @@ static bool WriteLines(string name, string[] lines)
     }
     catch (IOException e) { Console.WriteLine(e.Message); return false; }
     catch (UnauthorizedAccessException e) { Console.WriteLine(e.Message); return false; }
+}
+
+static string[] ReadLines(string name)
+{
+    try
+    {
+        if (!File.Exists(PathTo(name)))
+        {
+            Console.WriteLine($"{name}: файл ще не існує.");
+            return null;
+        }
+        return File.ReadAllLines(PathTo(name), Encoding.UTF8);
+    }
+    catch (IOException e) { Console.WriteLine(e.Message); return null; }
+    catch (UnauthorizedAccessException e) { Console.WriteLine(e.Message); return null; }
+}
+void LoadRecords()
+{
+    string[] lines = ReadLines("records.txt");
+    if (lines == null) return;
+    count = 0;
+    nextId = 1;
+    for (int i = 0; i < lines.Length && count < Capacity; i++)
+    {
+        if (lines[i].Trim() == "") continue;
+        string[] a = lines[i].Split(';');
+        if (a.Length != 8 || !int.TryParse(a[0], out int id) || id <= 0 || id == int.MaxValue ||
+            !ValidName(a[1]) || !ValidName(a[2]) ||
+            !int.TryParse(a[3], out int form) || CategoryIndex(catIds, catCount, form) < 0 ||
+            !int.TryParse(a[4], out int qty) || qty < 0 ||
+            !double.TryParse(a[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double price) || !(price >= 0.01 && price <= 100000) ||
+            !int.TryParse(a[6], out int days) || days < 0 ||
+            !bool.TryParse(a[7], out bool recipe) || FindById(ids, count, id) >= 0)
+        { Console.WriteLine($"Пропущено рядок {i + 1}."); continue; }
+        ids[count] = id;
+        names[count] = a[1];
+        manufacturers[count] = a[2];
+        formIds[count] = form;
+        quantities[count] = qty;
+        prices[count] = price;
+        expiryDays[count] = days;
+        prescriptions[count] = recipe;
+        count++;
+        if (id >= nextId) nextId = id + 1;
+    }
+    Console.WriteLine($"Завантажено записів: {count}.");
 }
