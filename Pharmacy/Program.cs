@@ -216,14 +216,16 @@ static void Search(int[] catIds, string[] catNames, bool[] catActive, int catCou
     bool[] prescriptions, int count)
 {
     if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
-    int mode = ReadInt("1 - назва, 2 - ціна: ", 1, 2);
+    int mode = ReadInt("1 - текст, 2 - ціна: ", 1, 2);
     string query = "";
+    int textMode = 1;
     double from = 0, to = 0;
     if (mode == 1)
     {
-        Console.Write("Частина назви: ");
+        Console.Write("Пошуковий запит: ");
         query = Normalize(Console.ReadLine());
         if (query.Length == 0) { Console.WriteLine("Порожній запит."); return; }
+        textMode = ReadInt("1 - будь-де, 2 - з початку: ", 1, 2);
     }
     else
     {
@@ -234,11 +236,27 @@ static void Search(int[] catIds, string[] catNames, bool[] catActive, int catCou
     int found = 0;
     for (int i = 0; i < count; i++)
     {
-        if ((mode == 1 && names[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) ||
+        string fields = "";
+        if (mode == 1)
+        {
+            if (Matches(names[i], query, textMode)) fields = "Назва";
+            if (Matches(manufacturers[i], query, textMode))
+            {
+                if (fields != "") fields += ", ";
+                fields += "Виробник";
+            }
+            if (Matches(CategoryName(catIds, catNames, catCount, formIds[i]), query, textMode))
+            {
+                if (fields != "") fields += ", ";
+                fields += "Форма випуску";
+            }
+        }
+        if ((mode == 1 && fields != "") ||
             (mode == 2 && prices[i] >= from && prices[i] <= to))
         {
             if (found == 0) Header();
             PrintRow(catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, i);
+            if (mode == 1) Console.WriteLine($"Збіг: {fields}");
             found++;
         }
     }
@@ -517,4 +535,11 @@ static string Fit(string value, int width)
 {
     if (value.Length <= width) return value.PadRight(width);
     return value.Substring(0, width - 1) + "…";
+}
+
+static bool Matches(string value, string query, int mode)
+{
+    if (mode == 2)
+        return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+    return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
 }
