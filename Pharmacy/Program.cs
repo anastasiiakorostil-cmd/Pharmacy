@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Text;
+using System.IO;
+using System.Globalization;
 Console.OutputEncoding = Encoding.UTF8;
 const int Capacity = 100;
 int[] ids = new int[Capacity];
@@ -31,6 +33,8 @@ string[] fullNames = new string[UserCapacity];
 string[] roles = new string[UserCapacity];
 bool[] userActive = new bool[UserCapacity];
 int userCount = 0, nextUserId = 1;
+Console.WriteLine("Папка даних: " + AppContext.BaseDirectory);
+Console.WriteLine(PathTo("records.txt"));
 if (userCount == 0)
 {
     userIds[0] = nextUserId++;
@@ -66,8 +70,9 @@ while (true)
         if (admin) Console.WriteLine("4 - Змінити запис");
         if (admin) Console.WriteLine("5 - Видалити запис");
         Console.WriteLine("6 - Зведена таблиця");
-        if (admin) Console.WriteLine("7 - Заповнити готовими записами");
-        if (admin) Console.WriteLine("8 - Довідник форм випуску");
+        if (admin) Console.WriteLine("12 - Заповнити готовими записами");
+        if (admin) Console.WriteLine("13 - Довідник форм випуску");
+        if (admin) Console.WriteLine("7 - Зберегти у файл");
         Console.WriteLine("9 - Підсумки");
         if (admin) Console.WriteLine("10 - Дослід з кодами символів");
         Console.WriteLine("11 - Змінити пароль");
@@ -98,10 +103,11 @@ while (true)
             case "9":
                 ShowSummary(ids, prices, expiryDays, count);
                 break;
-            case "7":
+            case "7": if (RequireAdmin(admin)) SaveRecords(); break;
+            case "12":
                 FillDemoData(admin, catIds, catNames, catActive, catCount, ids, names, manufacturers, formIds, quantities, prices, expiryDays, prescriptions, ref count, ref nextId);
                 break;
-            case "8":
+            case "13":
                 DirectoryMenu(admin, catIds, catNames, catActive, ref catCount, ref nextCatId);
                 break;
             case "10": if (RequireAdmin(admin)) TextExperiment(); break;
@@ -709,4 +715,30 @@ void ChangePassword(int index)
     }
     hashes[index] = PasswordHash(password);
     Console.WriteLine("Пароль змінено.");
+}
+
+static string PathTo(string name)
+{
+    return Path.Combine(AppContext.BaseDirectory, name);
+}
+bool SaveRecords()
+{
+    string[] lines = new string[count];
+    for (int i = 0; i < count; i++)
+        lines[i] = ids[i] + ";" + names[i] + ";" + manufacturers[i] + ";" +
+            formIds[i] + ";" + quantities[i] + ";" +
+            prices[i].ToString(CultureInfo.InvariantCulture) + ";" +
+            expiryDays[i] + ";" + prescriptions[i];
+    return WriteLines("records.txt", lines);
+}
+static bool WriteLines(string name, string[] lines)
+{
+    try
+    {
+        File.WriteAllLines(PathTo(name), lines, Encoding.UTF8);
+        Console.WriteLine($"{name}: збережено {lines.Length} рядків.");
+        return true;
+    }
+    catch (IOException e) { Console.WriteLine(e.Message); return false; }
+    catch (UnauthorizedAccessException e) { Console.WriteLine(e.Message); return false; }
 }
